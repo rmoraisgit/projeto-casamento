@@ -1,6 +1,6 @@
 package br.com.casamento.application;
 
-import br.com.casamento.application.port.EventoRepositoryPort;
+import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.model.Evento;
 
 import java.util.HashMap;

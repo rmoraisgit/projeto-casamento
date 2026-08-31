@@ -1,8 +1,8 @@
 package br.com.casamento.infrastructure.web;
 
-import br.com.casamento.application.usecase.AtualizarEvento;
-import br.com.casamento.application.usecase.BuscarEventoAtual;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.AtualizarEventoUseCase;
+import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
 import br.com.casamento.domain.exception.EventoJaExisteException;
 import br.com.casamento.domain.exception.EventoNaoEncontradoException;
 import br.com.casamento.domain.model.Evento;
@@ -32,13 +32,13 @@ class EventoControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private CriarEvento criarEvento;
+    private CriarEventoUseCase criarEvento;
 
     @MockBean
-    private BuscarEventoAtual buscarEventoAtual;
+    private BuscarEventoAtualUseCase buscarEventoAtual;
 
     @MockBean
-    private AtualizarEvento atualizarEvento;
+    private AtualizarEventoUseCase atualizarEvento;
 
     private static final LocalDate DATA = LocalDate.of(2027, 6, 12);
 

@@ -1,7 +1,8 @@
 package br.com.casamento.application;
 
 import br.com.casamento.application.dto.DadosEvento;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.usecase.CriarEventoUseCaseImpl;
 import br.com.casamento.domain.exception.EventoJaExisteException;
 import br.com.casamento.domain.model.Evento;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,15 +13,15 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class CriarEventoTest {
+class CriarEventoUseCaseImplTest {
 
     private FakeEventoRepository repositorio;
-    private CriarEvento criarEvento;
+    private CriarEventoUseCase criarEvento;
 
     @BeforeEach
     void setUp() {
         repositorio = new FakeEventoRepository();
-        criarEvento = new CriarEvento(repositorio);
+        criarEvento = new CriarEventoUseCaseImpl(repositorio);
     }
 
     @Test

@@ -8,6 +8,24 @@ Monorepo do sistema de organização de casamento. Nesta etapa: banco de dados v
 - `frontend/` -- reservado para a próxima spec (Next.js)
 - `docker-compose.yml` -- serviço `db` (PostgreSQL 16)
 
+## Convenções da arquitetura
+
+O núcleo (`domain` e `application`) não importa framework algum — nem Spring, nem JPA, nem
+Jackson. Tudo que é framework vive em `infrastructure`. As regras abaixo **não são só convenção**:
+`ArquiteturaHexagonalTest` as verifica com ArchUnit e quebra o build quando furadas.
+
+```
+application/
+  port/in/    <CasoDeUso>UseCase.java       interface: o que o núcleo oferece
+  port/out/   <Recurso>RepositoryPort.java  interface: o que o núcleo exige
+  usecase/    <CasoDeUso>UseCaseImpl.java   implementação da porta de entrada
+```
+
+- Adapters dependem **sempre** da interface, nunca do tipo concreto.
+- `infrastructure/config/UseCaseConfig` é o único lugar que menciona tipos `Impl`: ele declara
+  os casos de uso como `@Bean`, e é isso que mantém `application` livre de anotações.
+- Novos módulos (Convidados, por exemplo) devem nascer seguindo esse mesmo padrão.
+
 ## Pré-requisitos
 
 - Docker + Docker Compose

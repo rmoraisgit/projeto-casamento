@@ -1,8 +1,10 @@
 package br.com.casamento.application;
 
 import br.com.casamento.application.dto.DadosEvento;
-import br.com.casamento.application.usecase.AtualizarEvento;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.AtualizarEventoUseCase;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.usecase.AtualizarEventoUseCaseImpl;
+import br.com.casamento.application.usecase.CriarEventoUseCaseImpl;
 import br.com.casamento.domain.exception.EventoNaoEncontradoException;
 import br.com.casamento.domain.model.Evento;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,17 +16,17 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class AtualizarEventoTest {
+class AtualizarEventoUseCaseImplTest {
 
     private FakeEventoRepository repositorio;
-    private AtualizarEvento atualizarEvento;
-    private CriarEvento criarEvento;
+    private AtualizarEventoUseCase atualizarEvento;
+    private CriarEventoUseCase criarEvento;
 
     @BeforeEach
     void setUp() {
         repositorio = new FakeEventoRepository();
-        atualizarEvento = new AtualizarEvento(repositorio);
-        criarEvento = new CriarEvento(repositorio);
+        atualizarEvento = new AtualizarEventoUseCaseImpl(repositorio);
+        criarEvento = new CriarEventoUseCaseImpl(repositorio);
     }
 
     @Test

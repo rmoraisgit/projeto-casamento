@@ -1,9 +1,9 @@
 package br.com.casamento.infrastructure.persistence;
 
-import br.com.casamento.application.port.EventoRepositoryPort;
-import br.com.casamento.application.usecase.AtualizarEvento;
-import br.com.casamento.application.usecase.BuscarEventoAtual;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.AtualizarEventoUseCase;
+import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.model.Evento;
 import br.com.casamento.infrastructure.web.EventoController;
 import org.junit.jupiter.api.Test;
@@ -49,13 +49,13 @@ class EventoRepositoryAdapterIntegrationTest {
     private EventoController eventoController;
 
     @Autowired
-    private CriarEvento criarEvento;
+    private CriarEventoUseCase criarEvento;
 
     @Autowired
-    private BuscarEventoAtual buscarEventoAtual;
+    private BuscarEventoAtualUseCase buscarEventoAtual;
 
     @Autowired
-    private AtualizarEvento atualizarEvento;
+    private AtualizarEventoUseCase atualizarEvento;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

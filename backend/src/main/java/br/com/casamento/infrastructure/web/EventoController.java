@@ -1,9 +1,9 @@
 package br.com.casamento.infrastructure.web;
 
 import br.com.casamento.application.dto.DadosEvento;
-import br.com.casamento.application.usecase.AtualizarEvento;
-import br.com.casamento.application.usecase.BuscarEventoAtual;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.AtualizarEventoUseCase;
+import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
 import br.com.casamento.domain.model.Evento;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,11 +16,11 @@ import java.util.UUID;
 @RequestMapping("/api/eventos")
 public class EventoController {
 
-    private final CriarEvento criarEvento;
-    private final BuscarEventoAtual buscarEventoAtual;
-    private final AtualizarEvento atualizarEvento;
+    private final CriarEventoUseCase criarEvento;
+    private final BuscarEventoAtualUseCase buscarEventoAtual;
+    private final AtualizarEventoUseCase atualizarEvento;
 
-    public EventoController(CriarEvento criarEvento, BuscarEventoAtual buscarEventoAtual, AtualizarEvento atualizarEvento) {
+    public EventoController(CriarEventoUseCase criarEvento, BuscarEventoAtualUseCase buscarEventoAtual, AtualizarEventoUseCase atualizarEvento) {
         this.criarEvento = criarEvento;
         this.buscarEventoAtual = buscarEventoAtual;
         this.atualizarEvento = atualizarEvento;

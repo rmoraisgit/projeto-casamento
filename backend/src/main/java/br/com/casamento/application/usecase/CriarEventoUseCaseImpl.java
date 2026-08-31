@@ -1,18 +1,20 @@
 package br.com.casamento.application.usecase;
 
 import br.com.casamento.application.dto.DadosEvento;
-import br.com.casamento.application.port.EventoRepositoryPort;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.exception.EventoJaExisteException;
 import br.com.casamento.domain.model.Evento;
 
-public class CriarEvento {
+public class CriarEventoUseCaseImpl implements CriarEventoUseCase {
 
     private final EventoRepositoryPort repositorio;
 
-    public CriarEvento(EventoRepositoryPort repositorio) {
+    public CriarEventoUseCaseImpl(EventoRepositoryPort repositorio) {
         this.repositorio = repositorio;
     }
 
+    @Override
     public Evento executar(DadosEvento dados) {
         if (repositorio.existeEvento()) {
             throw new EventoJaExisteException();

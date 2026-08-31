@@ -1,4 +1,4 @@
-package br.com.casamento.application.port;
+package br.com.casamento.application.port.out;
 
 import br.com.casamento.domain.model.Evento;
 

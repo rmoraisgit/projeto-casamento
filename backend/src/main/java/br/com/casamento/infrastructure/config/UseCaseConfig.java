@@ -1,9 +1,12 @@
 package br.com.casamento.infrastructure.config;
 
-import br.com.casamento.application.port.EventoRepositoryPort;
-import br.com.casamento.application.usecase.AtualizarEvento;
-import br.com.casamento.application.usecase.BuscarEventoAtual;
-import br.com.casamento.application.usecase.CriarEvento;
+import br.com.casamento.application.port.in.AtualizarEventoUseCase;
+import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.port.out.EventoRepositoryPort;
+import br.com.casamento.application.usecase.AtualizarEventoUseCaseImpl;
+import br.com.casamento.application.usecase.BuscarEventoAtualUseCaseImpl;
+import br.com.casamento.application.usecase.CriarEventoUseCaseImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -15,17 +18,17 @@ import org.springframework.context.annotation.Configuration;
 public class UseCaseConfig {
 
     @Bean
-    public CriarEvento criarEvento(EventoRepositoryPort repositorio) {
-        return new CriarEvento(repositorio);
+    public CriarEventoUseCase criarEvento(EventoRepositoryPort repositorio) {
+        return new CriarEventoUseCaseImpl(repositorio);
     }
 
     @Bean
-    public BuscarEventoAtual buscarEventoAtual(EventoRepositoryPort repositorio) {
-        return new BuscarEventoAtual(repositorio);
+    public BuscarEventoAtualUseCase buscarEventoAtual(EventoRepositoryPort repositorio) {
+        return new BuscarEventoAtualUseCaseImpl(repositorio);
     }
 
     @Bean
-    public AtualizarEvento atualizarEvento(EventoRepositoryPort repositorio) {
-        return new AtualizarEvento(repositorio);
+    public AtualizarEventoUseCase atualizarEvento(EventoRepositoryPort repositorio) {
+        return new AtualizarEventoUseCaseImpl(repositorio);
     }
 }

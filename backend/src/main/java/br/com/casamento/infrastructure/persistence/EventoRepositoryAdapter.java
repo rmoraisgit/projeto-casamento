@@ -1,6 +1,6 @@
 package br.com.casamento.infrastructure.persistence;
 
-import br.com.casamento.application.port.EventoRepositoryPort;
+import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.model.Evento;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
