@@ -3,7 +3,6 @@ package br.com.casamento.application;
 import br.com.casamento.application.dto.DadosEvento;
 import br.com.casamento.application.port.in.CriarEventoUseCase;
 import br.com.casamento.application.usecase.CriarEventoUseCaseImpl;
-import br.com.casamento.domain.exception.EventoJaExisteException;
 import br.com.casamento.domain.model.Evento;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CriarEventoUseCaseImplTest {
 
@@ -31,15 +29,17 @@ class CriarEventoUseCaseImplTest {
         Evento evento = criarEvento.executar(dados);
 
         assertThat(evento.getId()).isNotNull();
-        assertThat(repositorio.existeEvento()).isTrue();
+        assertThat(repositorio.listarTodos()).containsExactly(evento);
     }
 
     @Test
-    void deveRejeitarCriacaoQuandoJaExisteEvento() {
+    void deveCriarSegundoEventoQuandoJaExisteOutro() {
         DadosEvento dados = new DadosEvento("Casamento", LocalDate.of(2027, 6, 12), "Salão ABC", 100);
-        criarEvento.executar(dados);
+        Evento primeiro = criarEvento.executar(dados);
 
-        assertThatThrownBy(() -> criarEvento.executar(dados))
-                .isInstanceOf(EventoJaExisteException.class);
+        Evento segundo = criarEvento.executar(dados);
+
+        assertThat(segundo.getId()).isNotEqualTo(primeiro.getId());
+        assertThat(repositorio.listarTodos()).containsExactlyInAnyOrder(primeiro, segundo);
     }
 }

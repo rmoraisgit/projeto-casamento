@@ -7,13 +7,15 @@ import br.com.casamento.domain.model.Evento;
 import java.util.UUID;
 
 /**
- * Porta de entrada para atualização do evento existente.
+ * Porta de entrada para atualização de um evento identificado por id, dentre os vários
+ * eventos que podem coexistir no sistema.
  */
 public interface AtualizarEventoUseCase {
 
     /**
-     * Atualiza todos os dados do evento. É uma substituição completa, não parcial:
-     * os quatro campos são obrigatórios a cada chamada.
+     * Atualiza todos os dados do evento identificado por {@code id}. É uma substituição
+     * completa, não parcial: os quatro campos são obrigatórios a cada chamada. Não afeta
+     * nenhum outro evento cadastrado.
      *
      * @param id    identificador do evento a atualizar
      * @param dados novos nome, data, endereço do local e limite máximo de convidados

@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Entidade de domínio pura (sem framework) representando o único Evento (casamento).
+ * Entidade de domínio pura (sem framework) representando um Evento (casamento).
  */
 public class Evento {
 

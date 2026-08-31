@@ -1,11 +1,14 @@
 package br.com.casamento.infrastructure.persistence;
 
 import br.com.casamento.application.port.in.AtualizarEventoUseCase;
-import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.BuscarEventoPorIdUseCase;
 import br.com.casamento.application.port.in.CriarEventoUseCase;
+import br.com.casamento.application.port.in.ListarEventosUseCase;
 import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.model.Evento;
 import br.com.casamento.infrastructure.web.EventoController;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +20,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,8 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * é montado pelo Spring de verdade.
  *
  * Cada teste roda em uma transação que é revertida ao final (@Transactional em teste de
- * integração Spring), garantindo banco limpo entre os testes que dependem de contagem
- * (existeEvento / invariante de evento único).
+ * integração Spring), garantindo banco limpo entre os testes.
  */
 @SpringBootTest
 @Testcontainers
@@ -52,13 +55,19 @@ class EventoRepositoryAdapterIntegrationTest {
     private CriarEventoUseCase criarEvento;
 
     @Autowired
-    private BuscarEventoAtualUseCase buscarEventoAtual;
+    private ListarEventosUseCase listarEventos;
+
+    @Autowired
+    private BuscarEventoPorIdUseCase buscarEventoPorId;
 
     @Autowired
     private AtualizarEventoUseCase atualizarEvento;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private static final LocalDate DATA = LocalDate.of(2027, 6, 12);
 
@@ -68,7 +77,8 @@ class EventoRepositoryAdapterIntegrationTest {
         // EventoController -> casos de uso -> EventoRepositoryPort -> EventoRepositoryAdapter.
         assertThat(eventoController).isNotNull();
         assertThat(criarEvento).isNotNull();
-        assertThat(buscarEventoAtual).isNotNull();
+        assertThat(listarEventos).isNotNull();
+        assertThat(buscarEventoPorId).isNotNull();
         assertThat(atualizarEvento).isNotNull();
         assertThat(eventoRepositoryPort).isInstanceOf(EventoRepositoryAdapter.class);
     }
@@ -93,15 +103,61 @@ class EventoRepositoryAdapterIntegrationTest {
     }
 
     @Test
-    void existeEventoDeveRetornarFalseQuandoBancoVazio() {
-        assertThat(eventoRepositoryPort.existeEvento()).isFalse();
+    void listarTodosDeveRetornarVazioQuandoBancoVazio() {
+        assertThat(eventoRepositoryPort.listarTodos()).isEmpty();
     }
 
     @Test
-    void existeEventoDeveRetornarTrueAposSalvar() {
-        eventoRepositoryPort.salvar(Evento.novo("Casamento", DATA, "Salão de Festas ABC", 100));
+    void listarTodosDeveRespeitarAOrdemDoContratoNoPostgresReal() {
+        // Duas datas coincidem de propósito para exercitar o desempate por id, e a ordem de
+        // salvamento é embaralhada em relação à ordem esperada -- só a ordenação do adapter
+        // (não a ordem de inserção) pode fazer este teste passar.
+        UUID idMenorNoEmpate = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID idMaiorNoEmpate = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
-        assertThat(eventoRepositoryPort.existeEvento()).isTrue();
+        Evento eventoTardio = new Evento(UUID.randomUUID(), "Tardio", LocalDate.of(2027, 8, 1), "Salão Tardio", 10);
+        Evento eventoCedo = new Evento(UUID.randomUUID(), "Cedo", LocalDate.of(2027, 6, 1), "Salão Cedo", 20);
+        Evento eventoEmpateMaior = new Evento(idMaiorNoEmpate, "Empate maior", LocalDate.of(2027, 7, 1), "Salão Empate", 30);
+        Evento eventoEmpateMenor = new Evento(idMenorNoEmpate, "Empate menor", LocalDate.of(2027, 7, 1), "Salão Empate", 40);
+
+        eventoRepositoryPort.salvar(eventoTardio);
+        eventoRepositoryPort.salvar(eventoEmpateMaior);
+        eventoRepositoryPort.salvar(eventoCedo);
+        eventoRepositoryPort.salvar(eventoEmpateMenor);
+
+        List<Evento> eventos = eventoRepositoryPort.listarTodos();
+
+        assertThat(eventos).containsExactly(eventoCedo, eventoEmpateMenor, eventoEmpateMaior, eventoTardio);
+
+        List<Evento> segundaChamada = eventoRepositoryPort.listarTodos();
+        assertThat(segundaChamada).isEqualTo(eventos);
+    }
+
+    @Test
+    void atualizarPeloAdapterDeveAlterarSomenteALinhaAlvoNoPostgresReal() {
+        Evento eventoA = eventoRepositoryPort.salvar(Evento.novo("Casamento A", LocalDate.of(2027, 6, 12), "Salão ABC", 100));
+        Evento eventoB = eventoRepositoryPort.salvar(Evento.novo("Casamento B", LocalDate.of(2027, 8, 1), "Salão XYZ", 50));
+
+        Evento alvo = eventoRepositoryPort.buscarPorId(eventoA.getId()).orElseThrow();
+        alvo.atualizar("Novo nome", LocalDate.of(2027, 7, 1), "Novo endereço", 150);
+        eventoRepositoryPort.salvar(alvo);
+
+        // Força a leitura ir ao banco de verdade, e não ao cache de 1º nível da persistence
+        // context -- é isso que faria um UPDATE atingindo a linha errada passar despercebido.
+        entityManager.flush();
+        entityManager.clear();
+
+        Evento eventoAAtualizado = eventoRepositoryPort.buscarPorId(eventoA.getId()).orElseThrow();
+        assertThat(eventoAAtualizado.getNome()).isEqualTo("Novo nome");
+        assertThat(eventoAAtualizado.getData()).isEqualTo(LocalDate.of(2027, 7, 1));
+        assertThat(eventoAAtualizado.getEnderecoLocal()).isEqualTo("Novo endereço");
+        assertThat(eventoAAtualizado.getLimiteMaximoConvidados()).isEqualTo(150);
+
+        Evento eventoBInalterado = eventoRepositoryPort.buscarPorId(eventoB.getId()).orElseThrow();
+        assertThat(eventoBInalterado.getNome()).isEqualTo("Casamento B");
+        assertThat(eventoBInalterado.getData()).isEqualTo(LocalDate.of(2027, 8, 1));
+        assertThat(eventoBInalterado.getEnderecoLocal()).isEqualTo("Salão XYZ");
+        assertThat(eventoBInalterado.getLimiteMaximoConvidados()).isEqualTo(50);
     }
 
     @Test
@@ -111,21 +167,15 @@ class EventoRepositoryAdapterIntegrationTest {
         Evento salvo = eventoRepositoryPort.salvar(novo);
         assertThat(salvo.getId()).isEqualTo(novo.getId());
 
-        Optional<Evento> porAtual = eventoRepositoryPort.buscarAtual();
         Optional<Evento> porId = eventoRepositoryPort.buscarPorId(novo.getId());
 
-        assertThat(porAtual).isPresent();
         assertThat(porId).isPresent();
-
-        for (Evento lido : new Evento[]{porAtual.get(), porId.get()}) {
-            assertThat(lido.getId()).isEqualTo(novo.getId());
-            assertThat(lido.getNome()).isEqualTo("Casamento Real via Testcontainers");
-            assertThat(lido.getData()).isEqualTo(DATA);
-            assertThat(lido.getEnderecoLocal()).isEqualTo("Salão de Festas ABC, 123");
-            assertThat(lido.getLimiteMaximoConvidados()).isEqualTo(150);
-        }
-
-        assertThat(eventoRepositoryPort.existeEvento()).isTrue();
+        Evento lido = porId.get();
+        assertThat(lido.getId()).isEqualTo(novo.getId());
+        assertThat(lido.getNome()).isEqualTo("Casamento Real via Testcontainers");
+        assertThat(lido.getData()).isEqualTo(DATA);
+        assertThat(lido.getEnderecoLocal()).isEqualTo("Salão de Festas ABC, 123");
+        assertThat(lido.getLimiteMaximoConvidados()).isEqualTo(150);
     }
 
     @Test

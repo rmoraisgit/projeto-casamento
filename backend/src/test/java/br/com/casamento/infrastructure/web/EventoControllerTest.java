@@ -1,9 +1,9 @@
 package br.com.casamento.infrastructure.web;
 
 import br.com.casamento.application.port.in.AtualizarEventoUseCase;
-import br.com.casamento.application.port.in.BuscarEventoAtualUseCase;
+import br.com.casamento.application.port.in.BuscarEventoPorIdUseCase;
 import br.com.casamento.application.port.in.CriarEventoUseCase;
-import br.com.casamento.domain.exception.EventoJaExisteException;
+import br.com.casamento.application.port.in.ListarEventosUseCase;
 import br.com.casamento.domain.exception.EventoNaoEncontradoException;
 import br.com.casamento.domain.model.Evento;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +14,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -35,7 +36,10 @@ class EventoControllerTest {
     private CriarEventoUseCase criarEvento;
 
     @MockBean
-    private BuscarEventoAtualUseCase buscarEventoAtual;
+    private ListarEventosUseCase listarEventos;
+
+    @MockBean
+    private BuscarEventoPorIdUseCase buscarEventoPorId;
 
     @MockBean
     private AtualizarEventoUseCase atualizarEvento;
@@ -76,18 +80,6 @@ class EventoControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(criarEvento);
-    }
-
-    // Criar quando já existe -> 409
-    @Test
-    void deveRetornar409QuandoJaExisteEvento() throws Exception {
-        when(criarEvento.executar(any())).thenThrow(new EventoJaExisteException());
-
-        mockMvc.perform(post("/api/eventos")
-                        .contentType("application/json")
-                        .content(jsonValido()))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.mensagem").value("Já existe um evento cadastrado"));
     }
 
     // Campo obrigatório ausente (data) -> 400
@@ -153,23 +145,50 @@ class EventoControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // Consultar evento -> 200
+    // Listar com eventos -> 200 + array, itens distintos e ordem preservada
     @Test
-    void deveConsultarEventoAtual() throws Exception {
-        Evento evento = eventoValido();
-        when(buscarEventoAtual.executar()).thenReturn(evento);
+    void deveListarEventosComSucesso() throws Exception {
+        Evento evento1 = new Evento(UUID.randomUUID(), "Casamento A", LocalDate.of(2027, 6, 12), "Salão ABC", 100);
+        Evento evento2 = new Evento(UUID.randomUUID(), "Casamento B", LocalDate.of(2027, 8, 1), "Salão XYZ", 50);
+        when(listarEventos.executar()).thenReturn(List.of(evento1, evento2));
 
-        mockMvc.perform(get("/api/eventos/atual"))
+        mockMvc.perform(get("/api/eventos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(evento1.getId().toString()))
+                .andExpect(jsonPath("$[0].nome").value("Casamento A"))
+                .andExpect(jsonPath("$[1].id").value(evento2.getId().toString()))
+                .andExpect(jsonPath("$[1].nome").value("Casamento B"));
+    }
+
+    // Listar vazio -> 200 + array vazio
+    @Test
+    void deveListarArrayVazioQuandoNaoHaEventos() throws Exception {
+        when(listarEventos.executar()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/eventos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    // Consultar evento por id -> 200
+    @Test
+    void deveConsultarEventoPorId() throws Exception {
+        Evento evento = eventoValido();
+        when(buscarEventoPorId.executar(evento.getId())).thenReturn(evento);
+
+        mockMvc.perform(get("/api/eventos/{id}", evento.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Casamento"));
     }
 
-    // Consultar sem evento -> 404
+    // Consultar id inexistente -> 404
     @Test
-    void deveRetornar404AoConsultarSemEvento() throws Exception {
-        when(buscarEventoAtual.executar()).thenThrow(new EventoNaoEncontradoException());
+    void deveRetornar404AoConsultarIdInexistente() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(buscarEventoPorId.executar(id)).thenThrow(new EventoNaoEncontradoException());
 
-        mockMvc.perform(get("/api/eventos/atual"))
+        mockMvc.perform(get("/api/eventos/{id}", id))
                 .andExpect(status().isNotFound());
     }
 
@@ -270,6 +289,17 @@ class EventoControllerTest {
                 .andExpect(jsonPath("$.mensagem").isNotEmpty());
 
         verifyNoInteractions(criarEvento);
+    }
+
+    // UUID inválido no path do GET -> 400 no formato ErroResponse
+    @Test
+    void deveRetornar400QuandoIdDoGetNaoEhUuidValido() throws Exception {
+        mockMvc.perform(get("/api/eventos/{id}", "nao-e-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensagem").isNotEmpty());
+
+        verifyNoInteractions(buscarEventoPorId);
     }
 
     // UUID inválido no path do PUT -> 400 no formato ErroResponse

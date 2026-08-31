@@ -63,6 +63,7 @@ application/
 
 ## Endpoints
 
-- `POST /api/eventos` -- cria o evento (único)
-- `GET /api/eventos/atual` -- consulta o evento cadastrado
-- `PUT /api/eventos/{id}` -- edita o evento
+- `POST /api/eventos` -- cria um evento
+- `GET /api/eventos` -- lista todos os eventos cadastrados
+- `GET /api/eventos/{id}` -- consulta um evento pelo id
+- `PUT /api/eventos/{id}` -- edita um evento

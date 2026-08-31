@@ -3,7 +3,9 @@ package br.com.casamento.application;
 import br.com.casamento.application.port.out.EventoRepositoryPort;
 import br.com.casamento.domain.model.Evento;
 
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,21 +16,23 @@ import java.util.UUID;
  */
 public class FakeEventoRepository implements EventoRepositoryPort {
 
-    private final Map<UUID, Evento> armazenamento = new HashMap<>();
-
-    @Override
-    public boolean existeEvento() {
-        return !armazenamento.isEmpty();
-    }
-
-    @Override
-    public Optional<Evento> buscarAtual() {
-        return armazenamento.values().stream().findFirst();
-    }
+    private final Map<UUID, Evento> armazenamento = new LinkedHashMap<>();
 
     @Override
     public Optional<Evento> buscarPorId(UUID id) {
         return Optional.ofNullable(armazenamento.get(id));
+    }
+
+    @Override
+    public List<Evento> listarTodos() {
+        // Mesma ordem semântica do EventoRepositoryAdapter: data crescente, id como
+        // desempate. O id é comparado pela representação em texto (não por UUID::compareTo,
+        // que é uma comparação com sinal) para casar com a ordenação de bytes sem sinal que
+        // o Postgres usa para a coluna uuid.
+        return armazenamento.values().stream()
+                .sorted(Comparator.comparing(Evento::getData)
+                        .thenComparing(evento -> evento.getId().toString()))
+                .toList();
     }
 
     @Override

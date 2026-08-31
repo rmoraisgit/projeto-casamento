@@ -1,6 +1,5 @@
 package br.com.casamento.infrastructure.web;
 
-import br.com.casamento.domain.exception.EventoJaExisteException;
 import br.com.casamento.domain.exception.EventoNaoEncontradoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,12 +30,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponse> tratarIllegalArgument(IllegalArgumentException ex) {
         ErroResponse corpo = new ErroResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage(), List.of(ex.getMessage()), Instant.now());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(corpo);
-    }
-
-    @ExceptionHandler(EventoJaExisteException.class)
-    public ResponseEntity<ErroResponse> tratarEventoJaExiste(EventoJaExisteException ex) {
-        ErroResponse corpo = new ErroResponse(HttpStatus.CONFLICT.value(), ex.getMessage(), List.of(), Instant.now());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
     }
 
     @ExceptionHandler(EventoNaoEncontradoException.class)

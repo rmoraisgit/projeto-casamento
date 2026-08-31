@@ -48,4 +48,25 @@ class AtualizarEventoUseCaseImplTest {
         assertThatThrownBy(() -> atualizarEvento.executar(UUID.randomUUID(), dados))
                 .isInstanceOf(EventoNaoEncontradoException.class);
     }
+
+    @Test
+    void deveAtualizarApenasOEventoAlvoQuandoDoisEventosCoexistem() {
+        Evento eventoA = criarEvento.executar(new DadosEvento("Casamento A", LocalDate.of(2027, 6, 12), "Salão ABC", 100));
+        Evento eventoB = criarEvento.executar(new DadosEvento("Casamento B", LocalDate.of(2027, 8, 1), "Salão XYZ", 50));
+
+        DadosEvento novosDados = new DadosEvento("Novo nome", LocalDate.of(2027, 7, 1), "Novo endereço", 150);
+        atualizarEvento.executar(eventoA.getId(), novosDados);
+
+        Evento eventoAAtualizado = repositorio.buscarPorId(eventoA.getId()).orElseThrow();
+        assertThat(eventoAAtualizado.getNome()).isEqualTo("Novo nome");
+        assertThat(eventoAAtualizado.getData()).isEqualTo(LocalDate.of(2027, 7, 1));
+        assertThat(eventoAAtualizado.getEnderecoLocal()).isEqualTo("Novo endereço");
+        assertThat(eventoAAtualizado.getLimiteMaximoConvidados()).isEqualTo(150);
+
+        Evento eventoBInalterado = repositorio.buscarPorId(eventoB.getId()).orElseThrow();
+        assertThat(eventoBInalterado.getNome()).isEqualTo("Casamento B");
+        assertThat(eventoBInalterado.getData()).isEqualTo(LocalDate.of(2027, 8, 1));
+        assertThat(eventoBInalterado.getEnderecoLocal()).isEqualTo("Salão XYZ");
+        assertThat(eventoBInalterado.getLimiteMaximoConvidados()).isEqualTo(50);
+    }
 }
